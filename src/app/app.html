@@ -1,0 +1,113 @@
+<div class="p-4 max-w-full">
+  <div class="flex gap-3 items-center mb-4">
+    <label class="text-sm">Start:</label>
+    <select [(ngModel)]="startIdx" (change)="rebuildMonths()" class="border px-2 py-1 rounded">
+      <option *ngFor="let m of monthNames; let i = index" [value]="i">{{m}} 2025</option>
+    </select>
+
+    <label class="text-sm">End:</label>
+    <select [(ngModel)]="endIdx" (change)="rebuildMonths()" class="border px-2 py-1 rounded">
+      <option *ngFor="let m of monthNames; let i = index" [value]="i">{{m}} 2025</option>
+    </select>
+
+    <button (click)="reset()" class="ml-auto bg-sky-600 text-white px-3 py-1 rounded">Reset</button>
+  </div>
+
+  <div class="overflow-auto border rounded">
+    <table class="min-w-max w-full table-fixed">
+      <thead class="bg-gray-50">
+
+        <tr>
+          <!-- <th class="w-60 px-2 py-2 text-left">Category</th> -->
+          <th class="w-60 px-2 py-2 text-left">Income</th>
+          <th class="px-2 py-2 text-right">Type</th>
+          <th *ngFor="let m of months; let col = index" class="px-2 py-2 text-center">
+            {{m}}
+          </th>
+          <th class="px-2 py-2 text-center">Subtotal</th>
+          <th class="px-2 py-2">Actions</th>
+        </tr>
+        <!-- <tr>
+          <th class="w-60 px-2 py-2 text-left">General Income</th>
+        </tr> -->
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let row of rows() ; let r = index" [class.hidden]="row.deleted">
+          <td class="px-2 py-1">
+            <input class="w-full px-2 py-1 border rounded" [(ngModel)]="row.title" (keydown)="onKeyDown($event, r, -1)"
+              placeholder="Category name (parent/child)" />
+          </td>
+          <td class="px-2 py-1 text-right">
+            <select [(ngModel)]="row.type" class="border px-2 py-1 rounded">
+              <option value="parent">Parent</option>
+              <option value="child">Child</option>
+              <option value="total">Total</option>
+            </select>
+          </td>
+
+          <!-- month cells -->
+          <td *ngFor="let m of months; let c = index" class="px-0 py-1">
+            @if(row.type != 'parent' && row.type != 'total') {
+            <input #cell class="w-28 text-right px-2 py-1 border rounded mx-1 focus:outline-sky-500"
+              [value]="formatNumber(row.values[c])" (input)="onInput($event.target.value, r, c)"
+              (keydown)="onKeyDown($event, r, c)" (contextmenu)="onContextMenu($event, r, c)" />
+            } @else if(row.type == 'total') {
+              <input #cell class="w-28 text-right px-2 py-1 border rounded mx-1 focus:outline-sky-500"
+              [value]="formatNumber(row.values[c])" (input)="onInput($event.target.value, r, c)"
+              (keydown)="onKeyDown($event, r, c)" (contextmenu)="onContextMenu($event, r, c)" disabled/>
+            }
+
+          </td>
+
+          @if(row.type != 'parent') {
+          <td class="px-2 py-1 text-right">
+            <div *ngIf="row.type === 'child'">{{ rowSubtotal(row) | number:'1.0-2' }}</div>
+            <div *ngIf="row.type === 'total'">{{ rowGroupSubtotal(r) | number:'1.0-2' }}</div>
+          </td>
+          <!-- <td class="px-2 py-1 text-right">
+            <div>{{ rowSubtotal(row) | number:'1.0-2' }}</div>
+          </td> -->
+          <td class="px-2 py-1">
+            <!-- <button (click)="addChildBelow(r)" class="text-xs px-2 py-1 border rounded mr-1">+ Child</button> -->
+            <button (click)="deleteRow(r)" class="text-xs px-2 py-1 border rounded text-red-600">Delete</button>
+          </td>
+          }
+        </tr>
+      </tbody>
+
+      <tfoot class="bg-gray-100">
+        <tr>
+          <td class="px-2 py-2 font-semibold">Opening Balance (Auto)</td>
+          <td></td>
+          <td *ngFor="let m of months; let c = index" class="px-2 py-2 text-right">
+            {{ openingBalances()[c] | number:'1.0-2' }}
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+
+        <tr>
+          <td class="px-2 py-2 font-semibold">Net Profit / Loss</td>
+          <td></td>
+          <td *ngFor="let m of months; let c = index" class="px-2 py-2 text-right">
+            {{ netPerMonth()[c] | number:'1.0-2' }}
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- Apply to all popup -->
+  <div *ngIf="contextPopup.visible" [style.top.px]="contextPopup.y" [style.left.px]="contextPopup.x"
+    class="absolute bg-white border p-2 rounded shadow z-50">
+    <div class="text-sm mb-2">Apply value <strong>{{ contextPopup.value }}</strong> to:</div>
+    <div class="flex gap-2">
+      <button (click)="applyToAllColumn()" class="px-2 py-1 border rounded">This row - all months</button>
+      <button (click)="closeContext()" class="px-2 py-1 border rounded">Cancel</button>
+    </div>
+  </div>
+
+</div>
